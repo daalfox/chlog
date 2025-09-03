@@ -4,14 +4,16 @@ import (
 	"context"
 	"log"
 	"log/slog"
+	"maps"
 	"time"
 
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
 )
 
 type ClickhouseHandler struct {
-	opts ClickhouseHandlerOptions
-	db   driver.Conn
+	opts  ClickhouseHandlerOptions
+	attrs map[string]any
+	db    driver.Conn
 }
 
 type ClickhouseHandlerOptions struct {
@@ -24,7 +26,7 @@ func NewClickhouseHandler(db driver.Conn, opts *ClickhouseHandlerOptions) *Click
 		log.Fatal(err)
 	}
 
-	h := &ClickhouseHandler{db: db}
+	h := &ClickhouseHandler{db: db, attrs: map[string]any{}}
 	if opts != nil {
 		h.opts = *opts
 	}
@@ -53,22 +55,38 @@ func (h *ClickhouseHandler) Handle(ctx context.Context, r slog.Record) error {
 	}
 	defer batch.Close()
 
+	attrs := map[string]any{}
+	r.Attrs(func(a slog.Attr) bool {
+		attrs[a.Key] = a.Value.Any()
+		return true
+	})
+	maps.Copy(h.attrs, attrs)
+
 	err = batch.Append(
 		time.Now(),
 		h.opts.Service,
 		r.Level,
 		r.Message,
-		"{}",
+		h.attrs,
 	)
 	if err != nil {
 		log.Println(err)
 		return err
 	}
 
-	return batch.Send()
+	err = batch.Send()
+	if err != nil {
+		log.Println(err)
+		return err
+	}
+
+	return nil
 }
 func (h *ClickhouseHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
 	h2 := *h
+	for _, attr := range attrs {
+		h2.attrs[attr.Key] = attr.Value.Any()
+	}
 	return &h2
 }
 func (h *ClickhouseHandler) WithGroup(name string) slog.Handler {

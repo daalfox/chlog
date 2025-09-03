@@ -2,6 +2,7 @@ package tests
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"testing"
 	"time"
@@ -49,9 +50,24 @@ func getChConn(t testing.TB, ctx context.Context) (driver.Conn, func()) {
 func assertLog(t testing.TB, log pinglog.Log, svc string, level slog.Level, message string, attrs map[string]any) {
 	t.Helper()
 
+	marshalledLog, err := log.Attrs.MarshalJSON()
+	assert.NoError(t, err)
+	marshalledExpectedAttrs, err := json.Marshal(attrs)
+	assert.NoError(t, err)
+
 	assert.WithinDuration(t, time.Now(), *log.Timestamp, 5*time.Second)
 	assert.Equal(t, svc, *log.Service)
 	assert.Equal(t, level.String(), *log.Level)
 	assert.Equal(t, message, *log.Message)
-	assert.Equal(t, attrs, log.Attrs.NestedMap())
+	assert.Equal(t, marshalledExpectedAttrs, marshalledLog)
+}
+
+func buildAttrsSlice(t testing.TB, attrs map[string]any) []any {
+	t.Helper()
+
+	attrsSlice := []any{}
+	for k, v := range attrs {
+		attrsSlice = append(attrsSlice, k, v)
+	}
+	return attrsSlice
 }

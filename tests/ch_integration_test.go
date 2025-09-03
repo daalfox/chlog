@@ -10,6 +10,13 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+type Case struct {
+	logCall       func(slog.Level, string)
+	msg           string
+	level         slog.Level
+	expectedAttrs map[string]any
+}
+
 func TestClickhouseHandler(t *testing.T) {
 	ctx := context.Background()
 	conn, close := getChConn(t, ctx)
@@ -22,14 +29,36 @@ func TestClickhouseHandler(t *testing.T) {
 
 	logger := slog.New(pinglog.NewClickhouseHandler(conn, opts))
 
-	var msg = "this is an info log"
-	logger.Info(msg)
-
-	log := pinglog.Log{
-		Attrs: &chcol.JSON{},
+	cases := []Case{
+		{
+			logCall: func(level slog.Level, msg string) {
+				logger.Log(ctx, level, msg)
+			},
+			msg:           "with message",
+			level:         slog.LevelInfo,
+			expectedAttrs: map[string]any{},
+		},
+		{
+			logCall: func(level slog.Level, msg string) {
+				logger.Log(ctx, level, msg, slog.String("k1", "v1"), slog.String("k2", "v2"))
+			},
+			msg:           "with sring attributes",
+			level:         slog.LevelInfo,
+			expectedAttrs: map[string]any{"k1": "v1", "k2": "v2"},
+		},
 	}
-	err := conn.QueryRow(ctx, "select * from logs where message = ?", msg).ScanStruct(&log)
-	assert.NoError(t, err)
 
-	assertLog(t, log, serviceName, slog.LevelInfo, msg, map[string]any{})
+	for _, c := range cases {
+		t.Run(c.msg, func(t *testing.T) {
+			c.logCall(c.level, c.msg)
+
+			log := pinglog.Log{
+				Attrs: &chcol.JSON{},
+			}
+			err := conn.QueryRow(ctx, "select * from logs where message = ?", c.msg).ScanStruct(&log)
+			assert.NoError(t, err)
+
+			assertLog(t, log, serviceName, c.level, c.msg, c.expectedAttrs)
+		})
+	}
 }
