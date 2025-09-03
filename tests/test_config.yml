@@ -1,0 +1,2 @@
+clickhouse:
+  output_format_native_use_flattened_dynamic_and_json_serialization: true

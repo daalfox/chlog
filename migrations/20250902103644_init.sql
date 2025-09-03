@@ -1,11 +1,11 @@
 -- +goose Up
 CREATE TABLE logs
 (
-    timestamp  DateTime DEFAULT now(),
-    level      LowCardinality(String),
+    timestamp  DateTime64(3),
     service    LowCardinality(String),
+    level      LowCardinality(String),
     message    String,
-    attrs      JSON
+    attrs      Nullable(JSON)
 )
 ENGINE = MergeTree
 ORDER BY (timestamp, service, level);
