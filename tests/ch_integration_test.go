@@ -46,6 +46,14 @@ func TestClickhouseHandler(t *testing.T) {
 			level:         slog.LevelInfo,
 			expectedAttrs: map[string]any{"k1": "v1", "k2": "v2"},
 		},
+		{
+			logCall: func(level slog.Level, msg string) {
+				logger.Log(ctx, level, msg, slog.Int("k1", 21), slog.Int("k2", 31))
+			},
+			msg:           "with number attributes",
+			level:         slog.LevelInfo,
+			expectedAttrs: map[string]any{"k1": 21, "k2": 31},
+		},
 	}
 
 	for _, c := range cases {
