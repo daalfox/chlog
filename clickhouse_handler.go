@@ -2,9 +2,9 @@ package pinglog
 
 import (
 	"context"
+	"encoding/json"
 	"log"
 	"log/slog"
-	"maps"
 	"time"
 
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
@@ -57,17 +57,21 @@ func (h *ClickhouseHandler) Handle(ctx context.Context, r slog.Record) error {
 
 	attrs := map[string]any{}
 	r.Attrs(func(a slog.Attr) bool {
-		attrs[a.Key] = a.Value.Any()
+		attrs[a.Key] = appendAttr(a)
 		return true
 	})
-	maps.Copy(h.attrs, attrs)
 
+	attrsJSON, err := json.Marshal(attrs)
+	if err != nil {
+		log.Printf("Failed to marshal attributes: %v", err)
+		attrsJSON = []byte("{}")
+	}
 	err = batch.Append(
 		time.Now(),
 		h.opts.Service,
 		r.Level,
 		r.Message,
-		h.attrs,
+		attrsJSON,
 	)
 	if err != nil {
 		log.Println(err)
@@ -82,6 +86,18 @@ func (h *ClickhouseHandler) Handle(ctx context.Context, r slog.Record) error {
 
 	return nil
 }
+
+func appendAttr(a slog.Attr) any {
+	if a.Value.Kind() == slog.KindGroup {
+		group := map[string]any{}
+		for _, v := range a.Value.Group() {
+			group[v.Key] = appendAttr(v)
+		}
+		return group
+	}
+	return a.Value.Any()
+}
+
 func (h *ClickhouseHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
 	h2 := *h
 	for _, attr := range attrs {

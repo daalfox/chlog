@@ -59,7 +59,7 @@ func assertLog(t testing.TB, log pinglog.Log, svc string, level slog.Level, mess
 	assert.Equal(t, svc, *log.Service)
 	assert.Equal(t, level.String(), *log.Level)
 	assert.Equal(t, message, *log.Message)
-	assert.Equal(t, marshalledExpectedAttrs, marshalledLog)
+	assert.Equal(t, string(marshalledExpectedAttrs), string(marshalledLog))
 }
 
 func buildAttrsSlice(t testing.TB, attrs map[string]any) []any {

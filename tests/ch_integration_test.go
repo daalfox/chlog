@@ -54,6 +54,22 @@ func TestClickhouseHandler(t *testing.T) {
 			level:         slog.LevelInfo,
 			expectedAttrs: map[string]any{"k1": 21, "k2": 31},
 		},
+		{
+			logCall: func(level slog.Level, msg string) {
+				logger.Log(ctx, level, msg, slog.Group("g1", slog.String("k1", "v1"), slog.Int("k2", 1)))
+			},
+			msg:           "with group attributes",
+			level:         slog.LevelInfo,
+			expectedAttrs: map[string]any{"g1": map[string]any{"k1": "v1", "k2": 1}},
+		},
+		{
+			logCall: func(level slog.Level, msg string) {
+				logger.Log(ctx, level, msg, slog.Group("g1", slog.Group("g2", slog.String("k1", "v1"), slog.Int("k2", 1))))
+			},
+			msg:           "with nested group attributes",
+			level:         slog.LevelInfo,
+			expectedAttrs: map[string]any{"g1": map[string]any{"g2": map[string]any{"k1": "v1", "k2": 1}}},
+		},
 	}
 
 	for _, c := range cases {
