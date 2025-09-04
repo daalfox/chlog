@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log"
 	"log/slog"
+	"maps"
 	"time"
 
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
@@ -56,6 +57,7 @@ func (h *ClickhouseHandler) Handle(ctx context.Context, r slog.Record) error {
 	defer batch.Close()
 
 	attrs := map[string]any{}
+	maps.Copy(attrs, h.attrs)
 	r.Attrs(func(a slog.Attr) bool {
 		attrs[a.Key] = appendAttr(a)
 		return true
