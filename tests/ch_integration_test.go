@@ -22,7 +22,7 @@ func TestClickhouseHandler(t *testing.T) {
 	conn, close := getChConn(t, ctx)
 	defer close()
 
-	var serviceName = "pasport-admin"
+	var serviceName = "winter"
 	opts := &pinglog.ClickhouseHandlerOptions{
 		Service: serviceName,
 	}
@@ -92,12 +92,43 @@ func TestClickhouseHandler(t *testing.T) {
 		},
 		{
 			logCall: func(level slog.Level, msg string) {
+				logger := makeLogger(t, conn, opts).WithGroup("")
+				logger = logger.With("k1", "v1")
+				logger = logger.WithGroup("g2")
+				logger.Log(ctx, level, msg, slog.Group("", "k2", 2))
+			},
+			msg:   "group with no key",
+			level: slog.LevelInfo,
+			expectedAttrs: map[string]any{
+				"g2": map[string]any{
+					"k2": 2,
+				},
+				"k1": "v1",
+			},
+		},
+		{
+			logCall: func(level slog.Level, msg string) {
+				logger := makeLogger(t, conn, opts).WithGroup("g1")
+				logger = logger.With("k1", "v1")
+				logger = logger.WithGroup("g2")
+				logger.Log(ctx, level, msg, slog.Group("g3"))
+			},
+			msg:   "group with no attrs",
+			level: slog.LevelInfo,
+			expectedAttrs: map[string]any{
+				"g1": map[string]any{
+					"k1": "v1",
+				},
+			},
+		},
+		{
+			logCall: func(level slog.Level, msg string) {
 				logger := makeLogger(t, conn, opts).WithGroup("g1")
 				logger = logger.With("k1", "v1")
 				logger = logger.WithGroup("g2")
 				logger.Log(ctx, level, msg, slog.Group("g3", "k2", 2))
 			},
-			msg:   "complex case 1",
+			msg:   "complex case",
 			level: slog.LevelInfo,
 			expectedAttrs: map[string]any{
 				"g1": map[string]any{
@@ -107,6 +138,28 @@ func TestClickhouseHandler(t *testing.T) {
 						},
 					},
 					"k1": "v1",
+				},
+			},
+		},
+		{
+			logCall: func(level slog.Level, msg string) {
+				logger := makeLogger(t, conn, opts)
+				requestGroup := slog.Group("request", "id", "req-123", "path", "http://example.com/ping", "method", "GET")
+				whoisGroup := slog.Group("whois", "ip", "184.182.24.12", "cached", true, "latency", 12)
+				logger.Log(ctx, level, msg, requestGroup, whoisGroup)
+			},
+			msg:   "real life usage",
+			level: slog.LevelInfo,
+			expectedAttrs: map[string]any{
+				"request": map[string]any{
+					"id":     "req-123",
+					"path":   "http://example.com/ping",
+					"method": "GET",
+				},
+				"whois": map[string]any{
+					"ip":      "184.182.24.12",
+					"cached":  true,
+					"latency": 12,
 				},
 			},
 		},
