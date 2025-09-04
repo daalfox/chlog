@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"git.pingocean.com/pasport/pinglog"
 	"github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
+	"github.com/daalfox/chlog"
 	"github.com/pressly/goose/v3"
 	"github.com/stretchr/testify/assert"
 	"github.com/testcontainers/testcontainers-go"
@@ -47,7 +47,7 @@ func getChConn(t testing.TB, ctx context.Context) (driver.Conn, func()) {
 	return conn, close
 }
 
-func assertLog(t testing.TB, log pinglog.Log, svc string, level slog.Level, message string, attrs map[string]any) {
+func assertLog(t testing.TB, log chlog.Log, svc string, level slog.Level, message string, attrs map[string]any) {
 	t.Helper()
 
 	marshalledLog, err := log.Attrs.MarshalJSON()
@@ -72,7 +72,7 @@ func buildAttrsSlice(t testing.TB, attrs map[string]any) []any {
 	return attrsSlice
 }
 
-func makeLogger(t testing.TB, conn driver.Conn, opts *pinglog.ClickhouseHandlerOptions) *slog.Logger {
+func makeLogger(t testing.TB, conn driver.Conn, opts *chlog.ClickhouseHandlerOptions) *slog.Logger {
 	t.Helper()
-	return slog.New(pinglog.NewClickhouseHandler(conn, opts))
+	return slog.New(chlog.NewClickhouseHandler(conn, opts))
 }

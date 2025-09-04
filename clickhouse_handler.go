@@ -1,4 +1,4 @@
-package pinglog
+package chlog
 
 import (
 	"context"

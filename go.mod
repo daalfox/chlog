@@ -1,4 +1,4 @@
-module git.pingocean.com/pasport/pinglog
+module github.com/daalfox/chlog
 
 go 1.24.6
 

@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"testing"
 
-	"git.pingocean.com/pasport/pinglog"
 	"github.com/ClickHouse/clickhouse-go/v2/lib/chcol"
+	"github.com/daalfox/chlog"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -23,7 +23,7 @@ func TestClickhouseHandler(t *testing.T) {
 	defer close()
 
 	var serviceName = "winter"
-	opts := &pinglog.ClickhouseHandlerOptions{
+	opts := &chlog.ClickhouseHandlerOptions{
 		Service: serviceName,
 	}
 	cases := []Case{
@@ -169,7 +169,7 @@ func TestClickhouseHandler(t *testing.T) {
 		t.Run(c.msg, func(t *testing.T) {
 			c.logCall(c.level, c.msg)
 
-			log := pinglog.Log{
+			log := chlog.Log{
 				Attrs: &chcol.JSON{},
 			}
 			err := conn.QueryRow(ctx, "select * from logs where message = ?", c.msg).ScanStruct(&log)
