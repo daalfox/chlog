@@ -26,12 +26,10 @@ func TestClickhouseHandler(t *testing.T) {
 	opts := &pinglog.ClickhouseHandlerOptions{
 		Service: serviceName,
 	}
-
-	logger := slog.New(pinglog.NewClickhouseHandler(conn, opts))
-
 	cases := []Case{
 		{
 			logCall: func(level slog.Level, msg string) {
+				logger := makeLogger(t, conn, opts)
 				logger.Log(ctx, level, msg)
 			},
 			msg:           "with message",
@@ -40,6 +38,7 @@ func TestClickhouseHandler(t *testing.T) {
 		},
 		{
 			logCall: func(level slog.Level, msg string) {
+				logger := makeLogger(t, conn, opts)
 				logger.Log(ctx, level, msg, slog.String("k1", "v1"), slog.String("k2", "v2"))
 			},
 			msg:           "with sring attributes",
@@ -48,6 +47,7 @@ func TestClickhouseHandler(t *testing.T) {
 		},
 		{
 			logCall: func(level slog.Level, msg string) {
+				logger := makeLogger(t, conn, opts)
 				logger.Log(ctx, level, msg, slog.Int("k1", 21), slog.Int("k2", 31))
 			},
 			msg:           "with number attributes",
@@ -56,6 +56,7 @@ func TestClickhouseHandler(t *testing.T) {
 		},
 		{
 			logCall: func(level slog.Level, msg string) {
+				logger := makeLogger(t, conn, opts)
 				logger.Log(ctx, level, msg, slog.Group("g1", slog.String("k1", "v1"), slog.Int("k2", 1)))
 			},
 			msg:           "with group attributes",
@@ -64,6 +65,7 @@ func TestClickhouseHandler(t *testing.T) {
 		},
 		{
 			logCall: func(level slog.Level, msg string) {
+				logger := makeLogger(t, conn, opts)
 				logger.Log(ctx, level, msg, slog.Group("g1", slog.Group("g2", slog.String("k1", "v1"), slog.Int("k2", 1))))
 			},
 			msg:           "with nested group attributes",
@@ -72,12 +74,21 @@ func TestClickhouseHandler(t *testing.T) {
 		},
 		{
 			logCall: func(level slog.Level, msg string) {
-				logger = logger.With("k1", "v1")
+				logger := makeLogger(t, conn, opts).With("k1", "v1")
 				logger.Log(ctx, level, msg)
 			},
 			msg:           "with preset attributes",
 			level:         slog.LevelInfo,
 			expectedAttrs: map[string]any{"k1": "v1"},
+		},
+		{
+			logCall: func(level slog.Level, msg string) {
+				logger := makeLogger(t, conn, opts).WithGroup("g1")
+				logger.Log(ctx, level, msg, "k1", "v1")
+			},
+			msg:           "with preset group",
+			level:         slog.LevelInfo,
+			expectedAttrs: map[string]any{"g1": map[string]any{"k1": "v1"}},
 		},
 	}
 

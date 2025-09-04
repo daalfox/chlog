@@ -6,15 +6,17 @@ import (
 	"log"
 	"log/slog"
 	"maps"
+	"strings"
 	"time"
 
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
 )
 
 type ClickhouseHandler struct {
-	opts  ClickhouseHandlerOptions
-	attrs map[string]any
-	db    driver.Conn
+	opts       ClickhouseHandlerOptions
+	attrs      map[string]any
+	openGroups []string
+	db         driver.Conn
 }
 
 type ClickhouseHandlerOptions struct {
@@ -59,7 +61,17 @@ func (h *ClickhouseHandler) Handle(ctx context.Context, r slog.Record) error {
 	attrs := map[string]any{}
 	maps.Copy(attrs, h.attrs)
 	r.Attrs(func(a slog.Attr) bool {
-		attrs[a.Key] = appendAttr(a)
+		key := ""
+		if len(h.openGroups) > 0 {
+			key += strings.Join(h.openGroups, ".")
+		}
+		if key != "" {
+			key += "." + a.Key
+			attrs[key] = appendAttr(a)
+		} else {
+			attrs[a.Key] = appendAttr(a)
+		}
+
 		return true
 	})
 
@@ -109,5 +121,6 @@ func (h *ClickhouseHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
 }
 func (h *ClickhouseHandler) WithGroup(name string) slog.Handler {
 	h2 := *h
+	h2.openGroups = append(h2.openGroups, name)
 	return &h2
 }

@@ -71,3 +71,8 @@ func buildAttrsSlice(t testing.TB, attrs map[string]any) []any {
 	}
 	return attrsSlice
 }
+
+func makeLogger(t testing.TB, conn driver.Conn, opts *pinglog.ClickhouseHandlerOptions) *slog.Logger {
+	t.Helper()
+	return slog.New(pinglog.NewClickhouseHandler(conn, opts))
+}
