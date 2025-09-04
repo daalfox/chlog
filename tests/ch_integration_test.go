@@ -90,6 +90,26 @@ func TestClickhouseHandler(t *testing.T) {
 			level:         slog.LevelInfo,
 			expectedAttrs: map[string]any{"g1": map[string]any{"k1": "v1"}},
 		},
+		{
+			logCall: func(level slog.Level, msg string) {
+				logger := makeLogger(t, conn, opts).WithGroup("g1")
+				logger = logger.With("k1", "v1")
+				logger = logger.WithGroup("g2")
+				logger.Log(ctx, level, msg, slog.Group("g3", "k2", 2))
+			},
+			msg:   "complex case 1",
+			level: slog.LevelInfo,
+			expectedAttrs: map[string]any{
+				"g1": map[string]any{
+					"g2": map[string]any{
+						"g3": map[string]any{
+							"k2": 2,
+						},
+					},
+					"k1": "v1",
+				},
+			},
+		},
 	}
 
 	for _, c := range cases {

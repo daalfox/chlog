@@ -61,17 +61,8 @@ func (h *ClickhouseHandler) Handle(ctx context.Context, r slog.Record) error {
 	attrs := map[string]any{}
 	maps.Copy(attrs, h.attrs)
 	r.Attrs(func(a slog.Attr) bool {
-		key := ""
-		if len(h.openGroups) > 0 {
-			key += strings.Join(h.openGroups, ".")
-		}
-		if key != "" {
-			key += "." + a.Key
-			attrs[key] = appendAttr(a)
-		} else {
-			attrs[a.Key] = appendAttr(a)
-		}
-
+		key := determineKey(h.openGroups, a.Key)
+		attrs[key] = appendAttr(a)
 		return true
 	})
 
@@ -101,6 +92,18 @@ func (h *ClickhouseHandler) Handle(ctx context.Context, r slog.Record) error {
 	return nil
 }
 
+func determineKey(openGroups []string, currentKey string) string {
+	key := strings.Join(openGroups, ".")
+	if key != "" {
+		if currentKey != "" {
+			key += "." + currentKey
+		}
+		return key
+	} else {
+		return currentKey
+	}
+}
+
 func appendAttr(a slog.Attr) any {
 	if a.Value.Kind() == slog.KindGroup {
 		group := map[string]any{}
@@ -115,7 +118,8 @@ func appendAttr(a slog.Attr) any {
 func (h *ClickhouseHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
 	h2 := *h
 	for _, attr := range attrs {
-		h2.attrs[attr.Key] = attr.Value.Any()
+		key := determineKey(h.openGroups, attr.Key)
+		h2.attrs[key] = attr.Value.Any()
 	}
 	return &h2
 }
